@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <fstream>
 
 namespace fs = std::filesystem;
 
@@ -40,5 +41,32 @@ void TelemetryStorage::ensure_directory() const
         throw std::runtime_error(
             std::string("Filesystem error while ensuring directory: ") +
             directory_path.string() + " : " + e.what());
+    }
+}
+
+void TelemetryStorage::append_record(const std::string &serialized_record) const
+{
+    if (serialized_record.empty())
+    {
+        throw std::invalid_argument("Cannot store an empty telemetry record");
+    }
+
+    const std::filesystem::path file_path =
+        directory_path / "application.log";
+
+    std::ofstream file(file_path, std::ios::app);
+
+    if (!file.is_open())
+    {
+        throw std::runtime_error(
+            "Failed to open storage file: " + file_path.string());
+    }
+
+    file << serialized_record << '\n';
+
+    if (!file.good())
+    {
+        throw std::runtime_error(
+            "Failed to write telemetry record: " + file_path.string());
     }
 }
